@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10x10 Dynamic Grid with Images</title>
+<!-- <a href="../index.html" class="home-button">Return to Home</a> -->
+
+<style>
+  .home-button {
+    position: fixed;
+    bottom: 20px;   
+    right: 20px;    
+    padding: 10px 15px;
+    background: #797979;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-weight: bold;
+  }
+  .home-button:hover {
+    background: #2980b9;
+  }
+</style>
+<style>
+  body {
+    margin: 0;
+    padding: 65px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    /* gap: 5px; */
+    width: 90vmin;  
+    height: 90vmin;
+  }
+
+  .grid-item {
+    background-color: #ffffff;
+     border: 1px solid #000000; 
+     border-style:outset;
+     border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: white;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none; /* prevent text selection */
+  }
+
+  .grid-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-container" id="grid-container">
+
+</div>
+
+<script>
+const images = [
+  'brocade1.jpg',
+  'dadapanel1.jpg',
+  'panel1.jpg',
+  'textfrag2.jpg',
+  'textfrag3.jpg',
+  'textilefrag1.jpg',
+  'veil1.jpg',
+  'womanstrous1.jpg',
+  'youthfallen1.jpg',
+  'towelend1.jpg'
+];
+
+
+const container = document.getElementById('grid-container'); // The grid container div
+const totalCells = 25;  // 5x5 grid → 25 total cells
+let isMouseDown = false; // Tracks whether the mouse button is pressed (for drag-reveal)
+
+
+
+// === 3. Reveal image on a cell ===
+function revealImage(cell) {
+  // Create a history array in dataset if not already there
+  if (!cell.dataset.history) cell.dataset.history = JSON.stringify([]);
+  let history = JSON.parse(cell.dataset.history);
+
+  let nextIndex;
+
+  // If the cell has no index yet → pick random image
+  if (cell.dataset.index === undefined) {
+    nextIndex = Math.floor(Math.random() * images.length);
+  } else {
+    // Otherwise → cycle forward to next image in array
+    nextIndex = (parseInt(cell.dataset.index) + 1) % images.length;
+  }
+
+  // Save current image to history before replacing
+  const currentImg = cell.querySelector('img');
+  if (currentImg) history.push(currentImg.src);
+
+  // Replace cell content with the new image
+  cell.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = images[nextIndex];
+  img.draggable = false;
+  cell.appendChild(img);
+
+  // Update dataset to remember new index + history + updated flag
+  cell.dataset.index = nextIndex;
+  cell.dataset.history = JSON.stringify(history);
+  cell.dataset.updated = "true"; // marks this cell as changed in the current drag
+}
+
+
+
+// === 4. Revert cell to previous image ===
+function revertToPrevious(cell) {
+  let history = JSON.parse(cell.dataset.history || "[]"); // Get history
+  if (history.length > 0) {
+    const lastImage = history.pop(); // Take the most recent
+    cell.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = lastImage;
+    img.draggable = false;
+    cell.appendChild(img);
+
+    // Save updated history (one step back)
+    cell.dataset.history = JSON.stringify(history);
+  }
+}
+
+
+// === 5. Track mouse pressed state ===
+document.addEventListener('mousedown', () => {
+  isMouseDown = true;
+  // Reset all cells' "updated" flag so drag only affects them once per press
+  document.querySelectorAll('.grid-item').forEach(cell => cell.dataset.updated = "false");
+});
+
+document.addEventListener('mouseup', () => {
+  isMouseDown = false; // Dragging stops
+});
+
+
+// === 6. Generate the 25 grid cells ===
+for (let i = 1; i <= totalCells; i++) {
+  const cell = document.createElement('div');
+  cell.classList.add('grid-item');
+
+  // Left click → reveal new image
+  cell.addEventListener('click', () => revealImage(cell));
+
+  // Mouse enter while dragging → reveal image only if not yet updated this pass
+  cell.addEventListener('mouseenter', () => {
+    if (isMouseDown && cell.dataset.updated !== "true") revealImage(cell);
+  });
+
+  // Right click → undo to previous image
+  cell.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); // Stop context menu from opening
+    revertToPrevious(cell);
+  });
+
+  // Add this cell to the grid container
+  container.appendChild(cell);
+}
+
+</script>

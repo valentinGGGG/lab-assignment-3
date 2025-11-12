@@ -1,12 +1,12 @@
-import { useState } from "react";
+import React from 'react';
 import { createRoot } from "react-dom/client";
+import ImageGrid from './components/ImageGrid';
 
-window.addEventListener("load", () => {
-  let root = createRoot(document.getElementById("root"));
-  root.render(<App />);
-});
-
-function App() {
-  // Your app code goes here...
-  return <p>(This JSX code becomes the contents of your component)</p>;
-}
+const root = createRoot(document.getElementById("root"));
+root.render(
+  <React.StrictMode>
+    <div>
+      <ImageGrid />
+    </div>
+  </React.StrictMode>
+);
